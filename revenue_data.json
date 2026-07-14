@@ -1,0 +1,71 @@
+{
+  "vertex": {
+    "total": "₱41,200,000",
+    "items": [
+      {"label":"VOS ERP Enterprise Suite Projected Profit","val":"₱15.0M"},
+      {"label":"Dealerover Sync SaaS Projected Profit (Yearly)","val":"₱8.4M"},
+      {"label":"eLGU Digitalization (Mapandan Town)","val":"₱15.0M"},
+      {"label":"Human Resource Info System (HRIS)","val":"₱2.0M"},
+      {"label":"Aircon ERP System (DIVI)","val":"₱800K"}
+    ]
+  },
+  "men2solutions": {
+    "total": "₱0",
+    "items": [
+      {"label":"N/A","val":"₱0"}
+    ]
+  },
+  "hanvins": {
+    "total": "₱70,500,000",
+    "items": [
+      {"label":"Men2 Warehouse Plant","val":"₱3.8M"},
+      {"label":"Men2 Cold Storage","val":"₱3.8M"},
+      {"label":"Men2 Office","val":"₱3.8M"},
+      {"label":"La Salette Dagupan Campus","val":"₱3.8M"},
+      {"label":"La Salette Lingayen Campus","val":"₱3.8M"},
+      {"label":"LGU Mapandan","val":"₱21.5M"},
+      {"label":"LGU Dagupan","val":"₱15.0M"},
+      {"label":"LGU Malabon","val":"₱10.0M"},
+      {"label":"BFAR","val":"₱5.0M"}
+    ]
+  },
+  "men2dagupan": {
+    "total": "₱458,000,000",
+    "items": [
+      {"label":"Mama Pinas","val":"₱140.0M"},
+      {"label":"Foodsphere GP","val":"₱48.0M"},
+      {"label":"Foodsphere Frozen","val":"₱126.0M"},
+      {"label":"Skintec","val":"₱72.0M"},
+      {"label":"Ecossentials","val":"₱60.0M"},
+      {"label":"Swedish Match","val":"₱6.0M"},
+      {"label":"Master Chef","val":"₱6.0M"}
+    ]
+  },
+  "men2manila": {
+    "total": "₱90,000,000",
+    "items": [
+      {"label":"O!Save Discount Retail Primary logistics","val":"₱45.0M"},
+      {"label":"Bulk cooking oil transport & warehouse leases","val":"₱33.0M"},
+      {"label":"Federated (Commenced Mar 2026)","val":"₱6.0M"},
+      {"label":"Fitrite (Commenced Mar 2026)","val":"₱3.0M-5.0M"},
+      {"label":"Indomie Mi Goreng (Commenced Feb 2026)","val":"₱2.0M"},
+      {"label":"Prime Flavors (Primo Gulaman)","val":"Pipeline"}
+    ]
+  },
+  "mamapina": {
+    "total": "₱1,317,186,674",
+    "items": [
+      {"label":"Canolein (May-Dec)","val":"₱573.0M"},
+      {"label":"Palm Oil (May-Dec)","val":"₱507.2M"},
+      {"label":"Pancit Canton (May-Dec)","val":"₱138.1M"},
+      {"label":"Pancit Bihon (May-Dec)","val":"₱98.9M"}
+    ]
+  },
+  "jcbs": {
+    "total": "₱50,000,000",
+    "items": [
+      {"label":"SeaOil","val":"₱50.0M"}
+    ]
+  },
+  "rooch_total": "₱2,026,886,674"
+}

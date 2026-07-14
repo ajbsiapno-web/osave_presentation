@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ROOCH Holding Inc. - Interactive Presentation</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header" style="display: flex; align-items: center; gap: 8px; justify-content: flex-start; padding: 16px 20px;">
+        <img src="Presentation_Assets/Logos/rooch_logo.png" alt="ROOCH Logo" style="width: 26px; height: 26px; object-fit: contain; margin-right: 4px;">
+        <span class="group-logo" style="margin: 0; font-size: 16px; font-weight: 800; color: white;">ROOCH</span>
+        <button class="close-sidebar" id="closeSidebarBtn" style="margin-left: auto;">&times;</button>
+      </div>
+      <ul class="nav-links">
+        <!-- Sidebar items are dynamically generated from config.js -->
+      </ul>
+      <div class="sidebar-footer">
+        <p></p>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="presentation-viewport">
+      
+      <!-- Global Stars Background -->
+      <div class="stars-bg" style="opacity: 0.35; z-index: 1; pointer-events: none;"></div>
+
+      <!-- Edge Click Navigation Zones for Large Screens -->
+      <div class="edge-click-zone click-zone-left" id="clickZoneLeft" title="Previous Slide"></div>
+      <div class="edge-click-zone click-zone-right" id="clickZoneRight" title="Next Slide"></div>
+      
+      <!-- Floating Exit Present Button -->
+      <button id="exitPresentBtn" class="exit-present-btn" style="position: fixed; top: 15px; right: 15px; z-index: 9999; display: none; background: rgba(10,14,26,0.9); border: 1.5px solid rgba(255,255,255,0.25); color: white; padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: var(--transition-smooth);">
+        ❌ Exit Present Mode (Esc)
+      </button>
+      
+      <!-- Top Bar Controls -->
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggleBtn">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="current-section-indicator" id="sectionIndicator">
+          ROOCH HOLDING INC. / INTRODUCTION
+        </div>
+        <div class="shortcuts-guide" style="display: flex; align-items: center; gap: 12px;">
+          <span>Use Keyboard <strong>←</strong> <strong>→</strong> or <strong>Space</strong></span>
+          <button class="theme-toggle-btn" id="themeToggleBtn" style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: inherit; font-size: 16px; cursor: pointer; transition: var(--transition-smooth);" title="Toggle Light/Dark Mode">
+            🌓
+          </button>
+          <button class="present-btn" id="presentBtn" style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; background: rgba(14, 165, 233, 0.2); border: 1px solid rgba(14, 165, 233, 0.4); color: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: var(--transition-smooth);">
+            📺 Present Fullscreen
+          </button>
+        </div>
+      </header>
+
+      <!-- Slides Wrapper -->
+      <div class="slides-container" id="slidesContainer">
+        <!-- {{SLIDES_CONTENT}} -->
+      </div>
+
+      <!-- Navigation & Controls Footer -->
+      <footer class="controls-footer">
+        <button class="nav-btn prev-btn" id="prevBtn" disabled>
+          <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          <span>Prev</span>
+        </button>
+        
+        <!-- Progress Dots -->
+        <div class="progress-dots" id="progressDots"></div>
+        
+        <button class="nav-btn next-btn" id="nextBtn">
+          <span>Next</span>
+          <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+        </button>
+      </footer>
+
+      <!-- Progress Line Indicator at the bottom of the viewport -->
+      <div class="progress-line-bar" id="progressLineBar"></div>
+
+    </main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox-modal">
+    <span class="close-lightbox" id="closeLightbox">&times;</span>
+    <img class="lightbox-content" id="lightboxImg" alt="Enlarged Asset">
+    <div id="lightboxCaption" class="lightbox-caption"></div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="config.js?v=fixed2"></script>
+  <script src="app.js?v=prezi-v4"></script>
+  <!-- Live Reload Client Script -->
+  <script>
+    (function() {
+      let lastTimestamp = null;
+      function checkChanges() {
+        fetch('/watch')
+          .then(response => response.json())
+          .then(data => {
+            if (lastTimestamp === null) {
+              lastTimestamp = data.timestamp;
+            } else if (data.timestamp > lastTimestamp) {
+              console.log('Detecting file change. Reloading...');
+              window.location.reload();
+            }
+          })
+          .catch(err => console.log('Live reload watch offline.'));
+      }
+      setInterval(checkChanges, 1000);
+    })();
+  </script>
+</body>
+</html>

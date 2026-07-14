@@ -1,0 +1,43 @@
+
+  <!DOCTYPE html>
+  <html lang="en">
+    <head>
+      
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Executive Dashboard Design</title>
+      <meta name="description" content="Visualize the working capital trade cycle for manufacturing companies importing edible oils, enhancing financial oversight and operational efficiency." />
+      <meta name="robots" content="noindex, nofollow" />
+      <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
+      
+      <script type="module" crossorigin src="./assets/index-fixed.js?v=3"></script>
+      <link rel="stylesheet" crossorigin href="./assets/index-BDEri86R.css">
+      <script>
+        function syncTheme() {
+          try {
+            const isDark = window.parent.document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+              document.documentElement.classList.add('dark');
+            } else {
+              document.documentElement.classList.remove('dark');
+            }
+          } catch(e) {}
+        }
+        
+        window.addEventListener('load', () => {
+          syncTheme();
+          try {
+            const observer = new MutationObserver(syncTheme);
+            observer.observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+          } catch(e) {}
+        });
+      </script>
+    </head>
+
+    <body>
+      
+      <div id="root"></div>
+      
+    </body>
+  </html>
+  
