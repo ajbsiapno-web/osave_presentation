@@ -74,7 +74,7 @@
   </div>
   
   <!-- Content Layout: 3 Columns of Companies on Left, 1 Dynamic HUD breakdown on Right -->
-  <div class="slide-content grid-2-1" style="grid-template-columns: 2.15fr 1fr; gap: 20px; height: calc(100% - 70px); align-items: stretch;">
+  <div class="slide-content grid-2-1" style="grid-template-columns: 2.15fr 1fr; gap: 20px; align-items: stretch;">
     
     <!-- Left Column: 3 Columns side-by-side for the 3 sectors -->
     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; height: 100%;">
@@ -179,14 +179,14 @@
           </div>
 
 
-          <!-- JCBS -->
+          <!-- MEN2 Industrial -->
           <div class="revenue-company-card" 
-               data-company="jcbs"
+               data-company="men2marikina"
                data-total="{{slide_04_revenue_total_30}}"
                data-items='{{slide_04_revenue_items_23}}'
                style="cursor: pointer; padding: 8px 10px; border-radius: 8px; background: rgba(var(--rgb-glass),0.02); border: 1.5px solid rgba(var(--rgb-glass),0.05);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
-              <strong style="font-size: 11px; color: var(--text-primary);">JCBS (MEN2 Industrial)</strong>
+              <strong style="font-size: 11px; color: var(--text-primary);">MEN2 Industrial</strong>
               <span style="font-size: 11px; font-weight: 700; color: #fb923c;">₱50.0M</span>
             </div>
             <span style="font-size: 9px; color: var(--text-muted);">Industrial Business & Logistics</span>
@@ -302,7 +302,7 @@
           itemEl.style.borderRadius = '6px';
           itemEl.style.background = 'rgba(var(--rgb-glass),0.02)';
           itemEl.style.borderLeft = `3px solid ${activeColor}`;
-          itemEl.style.opacity = '0'; // will be animated in
+          itemEl.style.opacity = '1'; // persistent visibility
           
           itemEl.innerHTML = `
             <span style="font-size: 11px; color: var(--text-secondary); max-width: 78%; line-height: 1.35;">${item.label}</span>

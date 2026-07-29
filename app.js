@@ -16,22 +16,42 @@ document.addEventListener('DOMContentLoaded', () => {
   const progressLineBar = document.getElementById('progressLineBar');
   const sectionIndicator = document.getElementById('sectionIndicator');
   let navItems = document.querySelectorAll('.nav-item');
-  const navLinksContainer = document.querySelector('.nav-links');
-  if (navLinksContainer && window.PresentationConfig) {
-    navLinksContainer.innerHTML = '';
-    window.PresentationConfig.slides.forEach((slide, index) => {
-      const li = document.createElement('li');
-      li.className = index === 0 ? 'nav-item active' : 'nav-item';
-      li.setAttribute('data-slide', index);
-      li.innerHTML = `<span class="nav-num">${(index + 1).toString().padStart(2, '0')}</span><span class="nav-text">${slide.title}</span>`;
-      navLinksContainer.appendChild(li);
-    });
-    navItems = document.querySelectorAll('.nav-item');
+  let currentSlideIndex = 0;
+  let isTitleSlideActive = true;
+  let totalSlides = slides.length;
+
+  function initSidebarNavigation() {
+    const navLinksContainer = document.querySelector('.nav-links');
+    if (navLinksContainer && window.PresentationConfig) {
+      navLinksContainer.innerHTML = '';
+      window.PresentationConfig.slides.forEach((slide, index) => {
+        const li = document.createElement('li');
+        li.className = index === currentSlideIndex ? 'nav-item active' : 'nav-item';
+        li.setAttribute('data-slide', index);
+        li.innerHTML = `<span class="nav-num">${(index + 1).toString().padStart(2, '0')}</span><span class="nav-text">${slide.title}</span>`;
+        li.style.cursor = 'pointer';
+        li.addEventListener('click', () => {
+          goToSlide(index);
+          if (sidebar && window.innerWidth <= 768) {
+            sidebar.classList.remove('active');
+            sidebar.classList.add('hidden');
+          }
+        });
+        navLinksContainer.appendChild(li);
+      });
+      navItems = document.querySelectorAll('.nav-item');
+    }
   }
+  initSidebarNavigation();
+
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   
-  let isLightMode = localStorage.getItem('theme') !== 'dark';
-  if (isLightMode) document.documentElement.setAttribute('data-theme', 'light');
+  let isLightMode = localStorage.getItem('theme') === 'light';
+  if (isLightMode) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener('click', () => {
       isLightMode = !isLightMode;
@@ -39,16 +59,12 @@ document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.setAttribute('data-theme', 'light');
         localStorage.setItem('theme', 'light');
       } else {
-        document.documentElement.removeAttribute('data-theme');
+        document.documentElement.setAttribute('data-theme', 'dark');
         localStorage.setItem('theme', 'dark');
       }
     });
   }
   
-  let currentSlideIndex = 0;
-  let isTitleSlideActive = true;
-  let totalSlides = slides.length;
-
   // Slide names for section indicator heading mapping
   const slideSections = window.PresentationConfig ? window.PresentationConfig.slides.map(s => s.section) : [];
 
@@ -83,16 +99,37 @@ document.addEventListener('DOMContentLoaded', () => {
       const videos = slide.querySelectorAll('video');
       if (idx === currentSlideIndex) {
         slide.classList.add('active');
+        slide.classList.add('is-active');
         videos.forEach(v => {
           v.play().catch(err => console.log('Video autoplay deferred:', err));
         });
       } else {
         slide.classList.remove('active');
+        slide.classList.remove('is-active');
         videos.forEach(v => {
           v.pause();
         });
       }
     });
+
+    // Update video presentation embed state
+    const activeSlide = slides[currentSlideIndex];
+    const videoEmbed = document.getElementById("presentationVideoEmbed");
+    if (videoEmbed) {
+      const isVideo = activeSlide && activeSlide.classList.contains("video-slide");
+      const defaultUrl = "https://drive.google.com/file/d/1qkeE5kPh6L4RRLE-_LyiFysJ5LogNIo7/preview";
+      const embedUrl = (window.OSavePresentation && window.OSavePresentation.videoEmbedUrl) ? window.OSavePresentation.videoEmbedUrl : defaultUrl;
+      if (isVideo) {
+        if (!videoEmbed.src || videoEmbed.src.includes("about:blank")) {
+          videoEmbed.src = embedUrl;
+        }
+        videoEmbed.hidden = false;
+      } else {
+        if (videoEmbed.src && !videoEmbed.src.includes("about:blank")) {
+          videoEmbed.src = "about:blank";
+        }
+      }
+    }
 
     // Update Progress Line indicator (from 0 to 100%)
     const progressPercent = (currentSlideIndex / (totalSlides - 1)) * 100;
@@ -1167,57 +1204,495 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================================================== */
   const slideNamesToLoad = window.PresentationConfig ? window.PresentationConfig.slides.map(s => s.file) : [];
 
-  async function loadSlides() {
-    let htmlContent = "";
 
-    // Fetch project data for templating
-    let projectData = {};
-    try {
-      const resp = await fetch(`project_data.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (resp.ok) {
-        projectData = await resp.json();
+  /* ==========================================================================
+     Ported Interactive Handlers from Rooch Presentation
+     ========================================================================== */
+  const pad = (value) => String(value).padStart(2, "0");
+  const formatNumber = (value) => new Intl.NumberFormat("en-US").format(value);
+  const formatDuration = (value) => String(value).replace(/^(\d+)d$/, "$1 days");
+
+  function initRoochInteractiveHandlers() {
+    const data = window.OSavePresentation;
+
+    // 0. Video Presentation Setup
+    const videoEmbed = document.getElementById("presentationVideoEmbed");
+    const videoStatusTitle = document.getElementById("videoStatusTitle");
+    const videoStatusDetail = document.getElementById("videoStatusDetail");
+    const videoOpenLink = document.getElementById("videoOpenLink");
+    const videoPlaceholder = document.getElementById("videoPlaceholder");
+    const embedUrl = (data && data.videoEmbedUrl) ? data.videoEmbedUrl : "https://drive.google.com/file/d/1qkeE5kPh6L4RRLE-_LyiFysJ5LogNIo7/preview";
+    if (videoEmbed && embedUrl) {
+      videoEmbed.src = embedUrl;
+      videoEmbed.hidden = false;
+      if (videoPlaceholder) videoPlaceholder.hidden = true;
+      if (videoOpenLink) {
+        videoOpenLink.href = embedUrl;
+        videoOpenLink.hidden = false;
       }
-    } catch(e) { 
-      console.warn("No project_data.json found or error loading it.", e); 
+      if (videoStatusTitle) videoStatusTitle.textContent = "Presentation video ready";
+      if (videoStatusDetail) videoStatusDetail.textContent = "Use player controls below, or open the video in Google Drive if playback is blocked.";
     }
 
-    for (const name of slideNamesToLoad) {
-      try {
-        const response = await fetch(`slides/${name}?t=${Date.now()}`, { cache: 'no-store' });
-        let text = await response.text();
+    if (!data) return;
 
-        // Process template variables
-        text = text.replace(/\{\{([^}]+)\}\}/g, (match, key) => {
-          let val = projectData[key];
-          if (typeof val === 'object') {
-             // For JSON arrays injected into data-* attributes
-             return JSON.stringify(val).replace(/'/g, "&#39;");
+    // 1. Photo Lightbox & Gallery (Manufacturing Expansion Status)
+    const photoLightbox = document.getElementById("photoLightbox");
+    const photoLightboxClose = document.getElementById("photoLightboxClose");
+    const photoLightboxImage = document.getElementById("photoLightboxImage");
+    const photoLightboxPrevious = document.getElementById("photoLightboxPrevious");
+    const photoLightboxNext = document.getElementById("photoLightboxNext");
+    const manufacturingStatus = Array.isArray(data.manufacturingStatus) ? data.manufacturingStatus : [];
+    let activePhotoGroup = 0;
+    let activePhotoIndex = 0;
+    let lastPhotoTrigger = null;
+
+    function renderActivePhoto() {
+      if (!photoLightboxImage || !manufacturingStatus[activePhotoGroup]) return;
+      const group = manufacturingStatus[activePhotoGroup];
+      const photo = group.photos[activePhotoIndex];
+      if (photo) {
+        photoLightboxImage.src = photo.src;
+        photoLightboxImage.alt = `${photo.title} - ${group.title}`;
+      }
+    }
+
+    function openPhoto(groupIndex, photoIndex, trigger) {
+      if (!photoLightbox) return;
+      activePhotoGroup = groupIndex;
+      activePhotoIndex = photoIndex;
+      lastPhotoTrigger = trigger;
+      renderActivePhoto();
+      if (typeof photoLightbox.showModal === "function") {
+        photoLightbox.showModal();
+      } else {
+        photoLightbox.style.display = "block";
+      }
+      if (photoLightboxClose) photoLightboxClose.focus();
+    }
+
+    function movePhoto(direction) {
+      if (!manufacturingStatus[activePhotoGroup]) return;
+      const photos = manufacturingStatus[activePhotoGroup].photos;
+      activePhotoIndex = (activePhotoIndex + direction + photos.length) % photos.length;
+      renderActivePhoto();
+    }
+
+    const galleryTargets = {
+      oil: { gallery: "expansionOilGallery", count: "expansionOilCount" },
+      pancit: { gallery: "expansionPancitGallery", count: "expansionPancitCount" },
+      logistics: { gallery: "expansionLogisticsGallery", count: "expansionLogisticsCount" }
+    };
+
+    manufacturingStatus.forEach((group, groupIndex) => {
+      const target = galleryTargets[group.id];
+      if (!target) return;
+      const gallery = document.getElementById(target.gallery);
+      const countEl = document.getElementById(target.count);
+      if (!gallery) return;
+      if (countEl) countEl.textContent = `${group.photos.length} photos`;
+      gallery.innerHTML = "";
+      group.photos.forEach((photo, photoIndex) => {
+        const button = document.createElement("button");
+        const image = document.createElement("img");
+        button.type = "button";
+        button.className = "expansion-photo";
+        button.setAttribute("aria-label", `Expand ${photo.title}`);
+        image.src = photo.src;
+        image.alt = photo.title;
+        image.loading = "lazy";
+        image.decoding = "async";
+        button.append(image);
+        button.addEventListener("click", () => openPhoto(groupIndex, photoIndex, button));
+        gallery.appendChild(button);
+      });
+    });
+
+    if (photoLightbox) {
+      if (photoLightboxClose) photoLightboxClose.addEventListener("click", () => photoLightbox.close ? photoLightbox.close() : (photoLightbox.style.display = "none"));
+      if (photoLightboxPrevious) photoLightboxPrevious.addEventListener("click", () => movePhoto(-1));
+      if (photoLightboxNext) photoLightboxNext.addEventListener("click", () => movePhoto(1));
+      photoLightbox.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        movePhoto(event.key === "ArrowRight" ? 1 : -1);
+      });
+      photoLightbox.addEventListener("click", (event) => {
+        if (event.target === photoLightbox && photoLightbox.close) photoLightbox.close();
+      });
+      photoLightbox.addEventListener("close", () => {
+        if (photoLightboxImage) photoLightboxImage.removeAttribute("src");
+        if (lastPhotoTrigger) lastPhotoTrigger.focus();
+        lastPhotoTrigger = null;
+      });
+    }
+
+    // 2. Oil Demand Table & Chart
+    if (data.oilDemand && document.getElementById("oilDemandTable")) {
+      const maxOilDemand = Math.max(...data.oilDemand.map((item) => item.cases));
+      const totalOilDemand = data.oilDemand.reduce((total, item) => total + item.cases, 0);
+      document.getElementById("oilDemandTable").innerHTML = `${data.oilDemand.map((item) => `
+        <tr>
+          <td>${item.region}</td>
+          <td>${formatNumber(item.cases)} cases</td>
+        </tr>`).join("")}
+        <tr class="oil-demand-total">
+          <th scope="row">Total Monthly Demand</th>
+          <th>${formatNumber(totalOilDemand)} cases</th>
+        </tr>`;
+
+      if (document.getElementById("oilDemandChart")) {
+        document.getElementById("oilDemandChart").innerHTML = `
+          <div class="demand-chart-plot">
+            <span class="demand-chart-gridline demand-chart-gridline-top" aria-hidden="true"></span>
+            <span class="demand-chart-gridline demand-chart-gridline-quarter" aria-hidden="true"></span>
+            <span class="demand-chart-gridline demand-chart-gridline-half" aria-hidden="true"></span>
+            <span class="demand-chart-gridline demand-chart-gridline-three-quarter" aria-hidden="true"></span>
+            <div class="demand-bars">
+              ${data.oilDemand.map((item) => `
+                <div class="demand-bar-column" role="img" aria-label="${item.region}: ${formatNumber(item.cases)} cases per month" style="--bar-height:${(item.cases / maxOilDemand) * 100}%;--bar-color:${item.color}">
+                  <span class="demand-bar-value">${item.cases >= 1000 ? `${(item.cases / 1000).toFixed(1)}K` : formatNumber(item.cases)}</span>
+                  <i class="demand-bar-fill"></i>
+                  <span class="demand-bar-label">${item.code}</span>
+                </div>`).join("")}
+            </div>
+          </div>
+          <p class="demand-chart-legend"><strong>Legend:</strong> ${data.oilDemand.map((item) => `${item.code}: ${item.region.split(",")[0]}`).join(" | ")}</p>`;
+      }
+    }
+
+    // 3. Pancit Demand Table & Chart
+    if (data.pancitDemand && document.getElementById("pancitDemandTable")) {
+      const pancitRecurringDemand = data.pancitDemand.filter((item) => !item.isSample);
+      const pancitRecurringCases = pancitRecurringDemand.reduce((total, item) => total + item.cases, 0);
+      const pancitRecurringPieces = pancitRecurringDemand.reduce((total, item) => total + item.pieces, 0);
+      const maxPancitDemand = Math.max(...pancitRecurringDemand.map((item) => item.cases));
+      
+      document.getElementById("pancitDemandTable").innerHTML = `${data.pancitDemand.map((item) => `
+        <tr class="${item.isSample ? "pancit-sample-row" : ""}">
+          <td><span class="pancit-product-name">${item.product}</span><small>${item.size}</small>${item.isSample ? "<em>Initial sampling</em>" : ""}</td>
+          <td>${formatNumber(item.cases)}</td>
+          <td>${formatNumber(item.pieces)}</td>
+        </tr>`).join("")}
+        <tr class="oil-demand-total">
+          <th scope="row">Recurring total</th>
+          <th>${formatNumber(pancitRecurringCases)}</th>
+          <th>${formatNumber(pancitRecurringPieces)}</th>
+        </tr>`;
+
+      if (document.getElementById("pancitDemandChart")) {
+        document.getElementById("pancitDemandChart").innerHTML = `
+          <div class="demand-chart-plot">
+            <span class="demand-chart-gridline demand-chart-gridline-top" aria-hidden="true"></span>
+            <span class="demand-chart-gridline demand-chart-gridline-quarter" aria-hidden="true"></span>
+            <span class="demand-chart-gridline demand-chart-gridline-half" aria-hidden="true"></span>
+            <span class="demand-chart-gridline demand-chart-gridline-three-quarter" aria-hidden="true"></span>
+            <div class="demand-bars">
+              ${data.pancitDemand.map((item) => `
+                <div class="demand-bar-column ${item.isSample ? "is-sample" : ""}" role="img" aria-label="${item.product} ${item.size}: ${formatNumber(item.cases)} cases per month" style="--bar-height:${Math.max(item.isSample ? 1 : (item.cases / maxPancitDemand) * 100, 1)}%;--bar-color:${item.color}">
+                  <span class="demand-bar-value">${item.cases >= 1000 ? `${Math.round(item.cases / 1000)}K` : formatNumber(item.cases)}</span>
+                  <i class="demand-bar-fill"></i>
+                  <span class="demand-bar-label">${item.product} ${item.size}</span>
+                </div>`).join("")}
+            </div>
+          </div>
+          <p class="demand-chart-legend"><strong>Legend:</strong> Bihon 454g: 40K | Canton 300g: 20K | Canton 100g: 1K sample</p>`;
+      }
+
+      const recurringPiecesEl = document.getElementById("pancitRecurringPieces");
+      if (recurringPiecesEl) recurringPiecesEl.textContent = `${formatNumber(pancitRecurringPieces)}`;
+
+      const warehousesEl = document.getElementById("pancitWarehouses");
+      if (warehousesEl && data.pancitWarehouses) {
+        warehousesEl.innerHTML = data.pancitWarehouses.map(([code, name, cases]) => `
+          <div class="warehouse-cell" role="img" aria-label="${name}: ${formatNumber(cases)} cases per month"><strong>${code}</strong><span>${name}</span><small>${formatNumber(cases)} cases / month</small></div>`).join("");
+      }
+    }
+
+    // 4. Oil Capacity Simulator
+    if (data.oilCapacity && document.getElementById("oilCapacityTabs")) {
+      const OIL_RATES = {
+        p350: { fixedCurrDay: 12600, fixedCurrNight: 7200, expHourly: 7200 },
+        p1L:  { fixedCurrDay: 4800,  fixedCurrNight: 3600, expHourly: 1800 },
+        c1L:  { fixedCurrDay: 4800,  fixedCurrNight: 3600, expHourly: 1800 }
+      };
+      const OIL_KEYS = ["p350","p1L","c1L"];
+      const capacityTabs = [];
+      let selectedOilIndex = 0;
+
+      function computeScenario(ratesObj, skuDays, hours, totalDays) {
+        const dayHrs = Math.ceil(hours / 2);
+        const nightHrs = Math.floor(hours / 2);
+
+        const currDay = ratesObj.fixedCurrDay;
+        const currNight = ratesObj.fixedCurrNight;
+        const currDaily = currDay + currNight;
+        const currMonthlyPotential = currDaily * 30;
+        const currActualMixed = currDaily * skuDays;
+
+        const expDay = ratesObj.expHourly * dayHrs;
+        const expNight = ratesObj.expHourly * nightHrs;
+        const expDaily = expDay + expNight;
+        const expMonthlyPotential = expDaily * totalDays;
+        const expActualMixed = expDaily * skuDays;
+
+        return { currDay, currNight, currDaily, currMonthlyPotential, currActualMixed, expDay, expNight, expDaily, expMonthlyPotential, expActualMixed };
+      }
+
+      function updateOilSimulation(selectedIndex) {
+        const hoursInput = document.getElementById("oil-input-hours");
+        const daysInput = document.getElementById("oil-input-days");
+        if (!hoursInput || !daysInput) return;
+
+        const hours = parseInt(hoursInput.value);
+        const totalDays = parseInt(daysInput.value);
+
+        if (document.getElementById("oil-val-hours")) document.getElementById("oil-val-hours").textContent = `${hours} hours`;
+        if (document.getElementById("oil-val-days")) document.getElementById("oil-val-days").textContent = `${totalDays} days`;
+        if (document.getElementById("oil-kpi-hours")) document.getElementById("oil-kpi-hours").textContent = `${hours} hours`;
+        if (document.getElementById("oil-kpi-days")) document.getElementById("oil-kpi-days").textContent = `${totalDays} days/month`;
+        if (document.getElementById("oil-kpi-shifts")) {
+          if (hours >= 16) document.getElementById("oil-kpi-shifts").textContent = "3 shifts (full)";
+          else if (hours >= 10) document.getElementById("oil-kpi-shifts").textContent = "2 shifts (double)";
+          else document.getElementById("oil-kpi-shifts").textContent = "1 shift (single)";
+        }
+
+        const mixP350 = document.getElementById("oil-mix-p350");
+        const mixP1L = document.getElementById("oil-mix-p1L");
+        const mixC1L = document.getElementById("oil-mix-c1L");
+        if (mixP350) mixP350.max = totalDays;
+        if (mixP1L) mixP1L.max = totalDays;
+        if (mixC1L) mixC1L.max = totalDays;
+
+        let d_p350 = mixP350 ? parseInt(mixP350.value) : 10;
+        let d_p1L  = mixP1L ? parseInt(mixP1L.value) : 10;
+        let d_c1L  = mixC1L ? parseInt(mixC1L.value) : 10;
+        let sum = d_p350 + d_p1L + d_c1L;
+        const warning = document.getElementById("oil-mix-warning");
+        if (sum !== totalDays) {
+          if (warning) warning.hidden = false;
+          if (sum === 0) { d_p350 = Math.floor(totalDays/3); d_p1L = Math.floor(totalDays/3); d_c1L = totalDays - d_p350 - d_p1L; }
+          else { const f = totalDays / sum; d_p350 = Math.round(d_p350*f); d_p1L = Math.round(d_p1L*f); d_c1L = totalDays - d_p350 - d_p1L; }
+          if (mixP350) mixP350.value = d_p350;
+          if (mixP1L) mixP1L.value = d_p1L;
+          if (mixC1L) mixC1L.value = d_c1L;
+        } else if (warning) warning.hidden = true;
+
+        if (document.getElementById("oil-days-status")) document.getElementById("oil-days-status").textContent = `${totalDays} of ${totalDays} days`;
+        if (document.getElementById("oil-val-mix-p350")) document.getElementById("oil-val-mix-p350").textContent = `${d_p350} days`;
+        if (document.getElementById("oil-val-mix-p1L")) document.getElementById("oil-val-mix-p1L").textContent = `${d_p1L} days`;
+        if (document.getElementById("oil-val-mix-c1L")) document.getElementById("oil-val-mix-c1L").textContent = `${d_c1L} days`;
+
+        const skuDays = [d_p350, d_p1L, d_c1L];
+        const calcs = OIL_KEYS.map((k, i) => computeScenario(OIL_RATES[k], skuDays[i], hours, totalDays));
+        const compactNumber = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+        const BASELINE_PCT = 30;
+        calcs.forEach((calc, i) => {
+          const p = OIL_KEYS[i];
+          const currBar = document.getElementById(`oil-bar-${p}-curr`);
+          const expBar = document.getElementById(`oil-bar-${p}-exp`);
+          const currValue = document.getElementById(`oil-value-${p}-curr`);
+          const expValue = document.getElementById(`oil-value-${p}-exp`);
+          if (currBar) {
+            currBar.style.height = `${BASELINE_PCT}%`;
+            currBar.setAttribute("aria-label", `Current allocated output: ${calc.currActualMixed.toLocaleString()} bottles`);
           }
-          return val !== undefined ? val : match;
+          if (expBar) {
+            const ratio = calc.currActualMixed > 0 ? calc.expActualMixed / calc.currActualMixed : 1;
+            const expPct = Math.max(BASELINE_PCT, Math.min(100, BASELINE_PCT * ratio));
+            expBar.style.height = `${expPct}%`;
+            expBar.setAttribute("aria-label", `Expanded allocated output: ${calc.expActualMixed.toLocaleString()} bottles`);
+          }
+          if (currValue) currValue.textContent = compactNumber.format(calc.currActualMixed);
+          if (expValue) expValue.textContent = compactNumber.format(calc.expActualMixed);
         });
 
-        htmlContent += text;
-      } catch (err) {
-        console.error("Failed to load slide:", name, err);
+        const c = calcs[selectedIndex];
+        const cap = data.oilCapacity[selectedIndex];
+        const fmt = (v) => `${v.toLocaleString()} bottles`;
+        if (document.getElementById("currentDay")) document.getElementById("currentDay").textContent = fmt(c.currDay);
+        if (document.getElementById("currentNight")) document.getElementById("currentNight").textContent = fmt(c.currNight);
+        if (document.getElementById("currentDaily")) document.getElementById("currentDaily").textContent = fmt(c.currDaily);
+        if (document.getElementById("currentMonthly")) document.getElementById("currentMonthly").textContent = fmt(c.currMonthlyPotential);
+        if (document.getElementById("expandedDay")) document.getElementById("expandedDay").textContent = fmt(c.expDay);
+        if (document.getElementById("expandedNight")) document.getElementById("expandedNight").textContent = fmt(c.expNight);
+        if (document.getElementById("expandedDaily")) document.getElementById("expandedDaily").textContent = fmt(c.expDaily);
+        if (document.getElementById("expandedMonthly")) document.getElementById("expandedMonthly").textContent = fmt(c.expMonthlyPotential);
+
+        const growth = c.expMonthlyPotential > c.currMonthlyPotential ? Math.round((c.expMonthlyPotential - c.currMonthlyPotential) / c.currMonthlyPotential * 100) : 0;
+        if (document.getElementById("growthBadge")) document.getElementById("growthBadge").textContent = `+${growth}% Production Capacity`;
+
+        if (cap && document.getElementById("oilProdLabel")) {
+          const parts = cap.label.split(" ");
+          const product = parts.slice(0, 2).join(" ");
+          const tag = parts.slice(2).join(" ") || cap.label;
+          const iconEl = document.getElementById("oilProdIcon");
+          if (iconEl) {
+            iconEl.classList.toggle("is-canola", selectedIndex === 2);
+            iconEl.classList.toggle("is-palm", selectedIndex !== 2);
+          }
+          document.getElementById("oilProdLabel").textContent = product;
+          if (document.getElementById("oilProdTag")) document.getElementById("oilProdTag").textContent = tag;
+        }
+
+        capacityTabs.forEach((button, buttonIndex) => {
+          button.classList.toggle("is-active", buttonIndex === selectedIndex);
+          button.setAttribute("aria-selected", String(buttonIndex === selectedIndex));
+          button.setAttribute("tabindex", buttonIndex === selectedIndex ? "0" : "-1");
+        });
+      }
+
+      function selectCapacity(index) {
+        selectedOilIndex = index;
+        updateOilSimulation(index);
+      }
+
+      const tabsContainer = document.getElementById("oilCapacityTabs");
+      tabsContainer.innerHTML = "";
+      data.oilCapacity.forEach((capacity, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.role = "tab";
+        button.textContent = capacity.label;
+        button.addEventListener("click", () => selectCapacity(index));
+        tabsContainer.appendChild(button);
+        capacityTabs.push(button);
+      });
+
+      ["oil-input-hours","oil-input-days","oil-mix-p350","oil-mix-p1L","oil-mix-c1L"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", () => updateOilSimulation(selectedOilIndex));
+      });
+      updateOilSimulation(0);
+    }
+
+    // 5. Helper function for cycle step process flow
+    function renderCycle(targetId, steps, options = {}) {
+      const container = document.getElementById(targetId);
+      if (!container) return;
+      const radius = options.radius || 38;
+      const stepMarkup = steps.map((step, index) => {
+        const isObjectStep = !Array.isArray(step);
+        const label = isObjectStep ? step.label : step[0];
+        const duration = isObjectStep ? step.duration : step[1];
+        const sublabel = isObjectStep ? step.sublabel : "";
+        const phase = isObjectStep ? step.phase : (options.phases?.[index] || "");
+        const angle = -90 + (index * 360) / steps.length;
+        const radians = angle * Math.PI / 180;
+        const x = 50 + radius * Math.cos(radians);
+        const y = 50 + radius * Math.sin(radians);
+        const readableDuration = formatDuration(duration);
+        const content = `<i>${pad(index + 1)}</i><strong>${label}</strong>${sublabel ? `<small>${sublabel}</small>` : ""}<span>${readableDuration}</span>`;
+        if (options.interactive) {
+          return `<button type="button" class="cycle-step ${phase}" role="listitem" aria-label="${label}, ${sublabel}, ${readableDuration}" aria-pressed="${index === 0}" data-cycle-index="${index}" style="--step-x:${x.toFixed(3)}%;--step-y:${y.toFixed(3)}%">${content}</button>`;
+        }
+        return `<div class="cycle-step ${phase}" role="listitem" aria-label="${label}, ${readableDuration}" style="--step-x:${x.toFixed(3)}%;--step-y:${y.toFixed(3)}%">${content}</div>`;
+      }).join("");
+      container.innerHTML = `<div class="cycle-track" aria-hidden="true"></div>${stepMarkup}`;
+    }
+
+    // 6. Oil Working Capital Trade Cycle
+    if (data.oilWorkingCapital && document.getElementById("oilCapitalHeadline")) {
+      const oil = data.oilWorkingCapital;
+      document.getElementById("oilCapitalHeadline").textContent = oil.headline.value;
+      if (document.getElementById("oilCapitalHeadlineLabel")) document.getElementById("oilCapitalHeadlineLabel").textContent = oil.headline.label;
+      if (document.getElementById("oilCapitalKpis")) document.getElementById("oilCapitalKpis").innerHTML = oil.kpis.map(([label, value, note]) => `<div><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`).join("");
+      if (document.getElementById("oilPurchaseRows")) document.getElementById("oilPurchaseRows").innerHTML = oil.purchases.map(item => `<div class="oil-purchase-row"><span>${item.label}<small>${item.monthly}</small></span><strong>${item.containers}<small>${item.weekly}</small></strong></div>`).join("");
+      if (document.getElementById("oilProductRows")) document.getElementById("oilProductRows").innerHTML = oil.products.map(item => `<div class="oil-product-row ${item.tone}"><span>${item.label}<small>${item.daily} / day</small></span><strong>${item.weekly}<small>units / week</small></strong></div>`).join("");
+      if (document.getElementById("oilShipmentChart")) document.getElementById("oilShipmentChart").innerHTML = oil.shipments.map(([week, palm, canola]) => `<div class="shipment-week"><div class="shipment-bars"><i class="palm" style="--bar:${palm}"></i><i class="canola" style="--bar:${canola}"></i></div><span>${week}</span><strong>${palm + canola}</strong></div>`).join("");
+      if (document.getElementById("oilOutputTable")) document.getElementById("oilOutputTable").innerHTML = oil.products.map(item => `<div class="${item.tone}"><span>${item.label}</span><strong>${item.daily}<small>/ day</small></strong><b>${item.weekly}<small>/ week</small></b></div>`).join("");
+      if (document.getElementById("oilCashCycle")) document.getElementById("oilCashCycle").innerHTML = oil.cashCycle.map(item => `<div class="${item.tone}"><span>${item.label}</span><i><b style="width:${item.share}%"></b></i><strong>${item.days}d</strong></div>`).join("");
+
+      const detail = document.getElementById("oilCycleDetail");
+      const selectStep = index => {
+        const step = oil.cycle[index];
+        if (detail && step) {
+          detail.innerHTML = `<span>Step ${pad(index + 1)}</span><div><strong>${step.label} ${step.sublabel}</strong><p>${step.detail}</p></div>`;
+        }
+        document.querySelectorAll("#oilCycleFlow .cycle-step").forEach((button, buttonIndex) => {
+          button.classList.toggle("is-selected", buttonIndex === index);
+          button.setAttribute("aria-pressed", String(buttonIndex === index));
+        });
+      };
+      if (document.getElementById("oilCycleFlow")) {
+        renderCycle("oilCycleFlow", oil.cycle, { interactive: true, radius: 38 });
+        document.querySelectorAll("#oilCycleFlow .cycle-step").forEach(button => button.addEventListener("click", () => selectStep(Number(button.dataset.cycleIndex))));
+        selectStep(0);
       }
     }
-    slidesContainer.innerHTML = htmlContent;
-    
-    // Execute all dynamically loaded scripts
-    const scripts = slidesContainer.querySelectorAll('script');
-    scripts.forEach(oldScript => {
-      const newScript = document.createElement('script');
-      Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
-      newScript.appendChild(document.createTextNode(oldScript.innerHTML));
-      oldScript.parentNode.replaceChild(newScript, oldScript);
-    });
-    
-    // Update global variables
+
+    // 7. Pancit Working Capital Trade Cycle
+    if (data.pancitWorkingCapital && document.getElementById("pancitCapitalHeadline")) {
+      const pancit = data.pancitWorkingCapital;
+      document.getElementById("pancitCapitalHeadline").textContent = pancit.headline.value;
+      if (document.getElementById("pancitCapitalHeadlineLabel")) document.getElementById("pancitCapitalHeadlineLabel").textContent = pancit.headline.label;
+      if (document.getElementById("pancitCapitalKpis")) document.getElementById("pancitCapitalKpis").innerHTML = pancit.kpis.map(([label, value, note]) => `<div><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`).join("");
+      if (document.getElementById("pancitWeeklyOutput")) document.getElementById("pancitWeeklyOutput").textContent = pancit.kpis[2][1];
+      if (document.getElementById("pancitCollectionDays")) document.getElementById("pancitCollectionDays").textContent = pancit.kpis[3][1];
+      if (document.getElementById("pancitMaterialsRows")) document.getElementById("pancitMaterialsRows").innerHTML = pancit.materials.map(item => `<div class="oil-purchase-row"><span>${item.label}<small>${item.note}</small></span><strong>${item.value}</strong></div>`).join("");
+      if (document.getElementById("pancitMaterialsInsight")) document.getElementById("pancitMaterialsInsight").innerHTML = pancit.materials.map(item => `<div class="blue"><span>${item.label}</span><strong>${item.value}</strong></div>`).join("");
+
+      const mixColors = { blue: "#24a9e8", gold: "#f2c14e", green: "#45c486" };
+      if (document.getElementById("pancitMixBar")) document.getElementById("pancitMixBar").innerHTML = pancit.productionMix.map(item => `<i style="--size:${item.size};--tone:${mixColors[item.tone]}"></i>`).join("");
+      if (document.getElementById("pancitMixLegend")) document.getElementById("pancitMixLegend").innerHTML = pancit.productionMix.map(item => `<span><i style="--tone:${mixColors[item.tone]}"></i>${item.label} ${item.share}</span>`).join("");
+
+      const detail = document.getElementById("pancitCycleDetail");
+      const selectStep = index => {
+        const step = pancit.cycle[index];
+        if (detail && step) {
+          detail.innerHTML = `<span>Step ${pad(index + 1)}</span><div><strong>${step.label} ${step.sublabel}</strong><p>${step.detail}</p></div>`;
+        }
+        document.querySelectorAll("#pancitCycleFlow .cycle-step").forEach((button, buttonIndex) => {
+          button.classList.toggle("is-selected", buttonIndex === index);
+          button.setAttribute("aria-pressed", String(buttonIndex === index));
+        });
+      };
+      if (document.getElementById("pancitCycleFlow")) {
+        renderCycle("pancitCycleFlow", pancit.cycle, { interactive: true, radius: 38 });
+        document.querySelectorAll("#pancitCycleFlow .cycle-step").forEach(button => button.addEventListener("click", () => selectStep(Number(button.dataset.cycleIndex))));
+        selectStep(0);
+      }
+    }
+  }
+
+
+  async function loadSlides() {
     slides = document.querySelectorAll('.slide');
+    
+    // If slides are not pre-inlined in HTML, fetch them dynamically
+    if (slides.length === 0) {
+      let htmlContent = "";
+      let projectData = {};
+      try {
+        const resp = await fetch(`project_data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (resp.ok) projectData = await resp.json();
+      } catch(e) {}
+
+      for (const name of slideNamesToLoad) {
+        try {
+          const response = await fetch(`slides/${name}?t=${Date.now()}`, { cache: 'no-store' });
+          let text = await response.text();
+          text = text.replace(/\{\{([^}]+)\}\}/g, (match, key) => {
+            let val = projectData[key];
+            if (typeof val === 'object') return JSON.stringify(val).replace(/'/g, "&#39;");
+            return val !== undefined ? val : match;
+          });
+          htmlContent += text;
+        } catch (err) {
+          console.error("Failed to load slide:", name, err);
+        }
+      }
+      slidesContainer.innerHTML = htmlContent;
+      slides = document.querySelectorAll('.slide');
+    }
+    
     totalSlides = slides.length;
     
     checkWidth();
+    initSidebarNavigation();
     initProgressDots();
+    initRoochInteractiveHandlers();
     goToSlide(0);
     initThreeSolarSystem();
   }
